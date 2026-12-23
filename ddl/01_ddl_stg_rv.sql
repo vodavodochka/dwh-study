@@ -229,3 +229,6 @@ CREATE INDEX IF NOT EXISTS ix_lob_order    ON rv.l_order_branch (hk_order);
 CREATE INDEX IF NOT EXISTS ix_lob_branch   ON rv.l_order_branch (hk_branch);
 CREATE INDEX IF NOT EXISTS ix_loi_order    ON rv.l_order_item (hk_order);
 CREATE INDEX IF NOT EXISTS ix_loi_item     ON rv.l_order_item (hk_item);
+CREATE INDEX IF NOT EXISTS ix_stg_customers_batch     ON stg.customers (batch_id);
+CREATE INDEX IF NOT EXISTS ix_stg_orders_batch        ON stg.orders (batch_id);
+CREATE INDEX IF NOT EXISTS ix_stg_order_details_batch ON stg.order_details (batch_id);

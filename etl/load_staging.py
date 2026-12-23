@@ -99,6 +99,7 @@ def record_load_stat(
                 finished_at = EXCLUDED.finished_at,
                 duration_ms = EXCLUDED.duration_ms,
                 status = EXCLUDED.status
+            WHERE etl.load_statistics.status <> 'success'
             """,
             (
                 batch_id,
