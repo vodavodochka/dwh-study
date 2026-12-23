@@ -213,8 +213,8 @@ asof AS (
 agg AS (
     SELECT c.hk_customer,
            (SELECT as_of FROM asof) - max(o.order_date) AS recency_days,
-           count(*)                                      AS frequency,
-           sum(o.totalbasket)                            AS monetary
+           count(*)                                     AS frequency,
+           sum(o.totalbasket)                           AS monetary
     FROM o JOIN c USING (hk_order)
     GROUP BY c.hk_customer
 ),

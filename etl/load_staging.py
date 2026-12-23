@@ -18,6 +18,7 @@ import itertools
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import psycopg
@@ -107,6 +108,34 @@ def record_load_stat(
                 duration_ms,
                 status,
             ),
+        )
+    conn.commit()
+
+
+def record_batch_load_stat(
+    conn,
+    batch_id: int,
+    kind: str,
+    started_at: datetime,
+    status: str = "success",
+):
+    """Записывает полное время выполнения batch flow во всех слоях."""
+    finished_at = datetime.now(timezone.utc)
+    duration_ms = int((finished_at - started_at).total_seconds() * 1000)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO etl.batch_load_statistics
+                (batch_id, kind, started_at, finished_at, duration_ms, status)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            ON CONFLICT (batch_id) DO UPDATE
+            SET kind = EXCLUDED.kind,
+                started_at = EXCLUDED.started_at,
+                finished_at = EXCLUDED.finished_at,
+                duration_ms = EXCLUDED.duration_ms,
+                status = EXCLUDED.status
+            """,
+            (batch_id, kind, started_at, finished_at, duration_ms, status),
         )
     conn.commit()
 

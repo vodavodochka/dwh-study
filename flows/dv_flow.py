@@ -23,6 +23,7 @@ import argparse
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import psycopg
@@ -146,27 +147,36 @@ def dv_batch(
     data_dir: str = str(DATA_DIR),
 ) -> dict:
     started = time.time()
+    started_at = datetime.now(timezone.utc)
     kinds = []
 
-    if load_refs:
-        t_load_refs(batch_id, data_dir)
-        kinds.append("refs")
-    if facts_limit > 0:
-        t_load_facts(batch_id, facts_offset, facts_limit, data_dir)
-        kinds.append("facts")
-    if customer_addr_share + customer_prof_share > 0:
-        t_customer_changes(batch_id, customer_addr_share, customer_prof_share)
-        kinds.append("customer_wave")
-    if not kinds:
-        raise ValueError("Порция пуста: укажите load_refs, facts_limit или долю изменений клиентов")
+    try:
+        if load_refs:
+            t_load_refs(batch_id, data_dir)
+            kinds.append("refs")
+        if facts_limit > 0:
+            t_load_facts(batch_id, facts_offset, facts_limit, data_dir)
+            kinds.append("facts")
+        if customer_addr_share + customer_prof_share > 0:
+            t_customer_changes(batch_id, customer_addr_share, customer_prof_share)
+            kinds.append("customer_wave")
+        if not kinds:
+            raise ValueError("Порция пуста: укажите load_refs, facts_limit или долю изменений клиентов")
 
-    t_raw_vault(batch_id)
-    t_business_vault(batch_id)
-    t_mart(batch_id)
+        t_raw_vault(batch_id)
+        t_business_vault(batch_id)
+        t_mart(batch_id)
 
-    kind = "+".join(kinds)
-    return {"batch_id": batch_id, "kind": kind,
-            "duration_s": round(time.time() - started, 1)}
+        kind = "+".join(kinds)
+        with psycopg.connect(DSN) as conn:
+            ls.record_batch_load_stat(conn, batch_id, kind, started_at, "success")
+        return {"batch_id": batch_id, "kind": kind,
+                "duration_s": round(time.time() - started, 1)}
+    except Exception:
+        kind = "+".join(kinds) if kinds else "empty"
+        with psycopg.connect(DSN) as conn:
+            ls.record_batch_load_stat(conn, batch_id, kind, started_at, "failed")
+        raise
 
 
 if __name__ == "__main__":
